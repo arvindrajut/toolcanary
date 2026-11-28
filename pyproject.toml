@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toolcanary"
-version = "0.1.1"
-description = "Prove your AI agent can be hijacked on its own tools, then block it with one YAML file."
+version = "0.1.2"
+description = "Test whether outside content can trick your AI agent into misusing its tools, and block those calls with rules outside the model."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}

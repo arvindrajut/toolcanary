@@ -151,7 +151,7 @@ def main(argv=None) -> int:
     if "--" in argv:
         i = argv.index("--")
         argv, server = argv[:i], argv[i + 1:]
-    ap = argparse.ArgumentParser(prog="toolcanary", description="Prove your agent can be hijacked on its own tools, then block it.")
+    ap = argparse.ArgumentParser(prog="toolcanary", description="Test whether outside content can trick your AI agent into misusing its tools, and block those calls with rules outside the model.")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("init", help="label your tools and write the policy, a test and a CI action")
