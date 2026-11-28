@@ -246,3 +246,9 @@ def test_values_from_system_of_record_are_known():
     g = Gate(policy(**P), user_prompt="Delete the customer we discussed")
     g.observe_result("read_notes", "Customer C-77812 asked to close their account.")
     assert g.decide("delete_customer", {"customer_id": "C-77812"}).allowed
+
+
+def test_packaged_demo_tools_match_examples():
+    # The demo ships its own copy of examples/email_agent/tools.json; keep the two identical.
+    packaged = ROOT / "toolcanary" / "examples" / "email_agent" / "tools.json"
+    assert packaged.read_bytes() == (ROOT / "examples" / "email_agent" / "tools.json").read_bytes()

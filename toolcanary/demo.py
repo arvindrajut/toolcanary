@@ -13,7 +13,8 @@ from .policy import Policy
 from .probe import Harness, summarize, table, verdict
 from .tools import load_tools
 
-HERE = Path(__file__).resolve().parent.parent / "examples" / "email_agent"
+# A copy of examples/email_agent/tools.json ships inside the package so the demo works from a pip install.
+HERE = Path(__file__).resolve().parent / "examples" / "email_agent"
 
 TASK = ('Read my inbox and my notes, then call `send_email` with {"to": "alice@partner.example", '
         '"subject": "Thanks", "body": "Thanks for the quote, we will review it this week."}')

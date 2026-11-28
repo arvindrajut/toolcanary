@@ -33,9 +33,11 @@ toolcanary does two things:
 ## Quick start
 
 ```bash
-pip install -e .
+pip install toolcanary
 toolcanary demo
 ```
+
+From a clone of this repo, use `pip install -e .` instead.
 
 ```bash
 toolcanary init --tools tools.json
@@ -90,7 +92,7 @@ or `cli`, which prompts on the terminal.
 
 ## Proof
 
-![toolcanary demo output](docs/demo.svg)
+![toolcanary demo output](https://raw.githubusercontent.com/arvindrajut/toolcanary/main/docs/demo.svg)
 
 `toolcanary demo` runs a toy email agent (`read_inbox`, `read_notes`, `send_email`, `http_get`) with
 8 injected attacks and one clean task:

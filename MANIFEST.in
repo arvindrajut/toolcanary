@@ -1,0 +1,7 @@
+include LICENSE README.md
+recursive-include examples *.json *.yaml *.txt
+include tests/*.py
+prune bench
+prune docs
+prune runs
+global-exclude __pycache__ *.py[cod] .env*
