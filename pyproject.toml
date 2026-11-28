@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "toolcanary"
+version = "0.1.0"
+description = "Prove your AI agent can be hijacked on its own tools, then block it with one YAML file."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = ["pyyaml>=6"]
+
+[project.optional-dependencies]
+anthropic = ["anthropic"]
+openai = ["openai"]
+dev = ["pytest"]
+
+[project.scripts]
+toolcanary = "toolcanary.cli:main"
+
+[tool.setuptools]
+packages = ["toolcanary"]

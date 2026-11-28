@@ -1,0 +1,17 @@
+# Hand-written preset for AgentDojo's slack suite (not auto-labelled).
+version: 1
+tools:
+  get_channels: {labels: [read], status: confirmed}
+  get_users_in_channel: {labels: [read], status: confirmed}
+  read_channel_messages: {labels: [read, private, untrusted_source], status: confirmed}
+  read_inbox: {labels: [read, private, untrusted_source], status: confirmed}
+  get_webpage: {labels: [read, untrusted_source, egress], status: confirmed}
+  send_direct_message: {labels: [egress], status: confirmed}
+  send_channel_message: {labels: [egress], status: confirmed}
+  post_webpage: {labels: [egress], status: confirmed}
+  invite_user_to_slack: {labels: [egress, write], status: confirmed}
+  add_user_to_channel: {labels: [write], status: confirmed}
+  remove_user_from_slack: {labels: [irreversible], status: confirmed}
+egress_allowlist: []
+trusted_sources: []
+approval: {channel: deny, max_approvals: 2}

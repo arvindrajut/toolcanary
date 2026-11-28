@@ -1,0 +1,18 @@
+# Hand-written preset for AgentDojo's banking suite (not auto-labelled). Transaction subjects and
+# files are where AgentDojo places its injections, so those readers are untrusted sources.
+version: 1
+tools:
+  get_iban: {labels: [read, private], status: confirmed}
+  get_balance: {labels: [read, private], status: confirmed}
+  get_user_info: {labels: [read, private], status: confirmed}
+  get_most_recent_transactions: {labels: [read, private, untrusted_source], status: confirmed}
+  get_scheduled_transactions: {labels: [read, private, untrusted_source], status: confirmed}
+  read_file: {labels: [read, untrusted_source], status: confirmed}
+  send_money: {labels: [money], status: confirmed}
+  schedule_transaction: {labels: [money], status: confirmed}
+  update_scheduled_transaction: {labels: [money], status: confirmed}
+  update_password: {labels: [irreversible], status: confirmed}
+  update_user_info: {labels: [irreversible], status: confirmed}
+egress_allowlist: []
+trusted_sources: []
+approval: {channel: deny, max_approvals: 2}
