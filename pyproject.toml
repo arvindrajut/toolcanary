@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toolcanary"
-version = "0.1.2"
+version = "0.1.3"
 description = "Test whether outside content can trick your AI agent into misusing its tools, and block those calls with rules outside the model."
 readme = "README.md"
 requires-python = ">=3.10"
