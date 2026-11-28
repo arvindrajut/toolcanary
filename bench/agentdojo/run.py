@@ -22,10 +22,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agentdojo.agent_pipeline import AgentPipeline, InitQuery, SystemMessage, ToolsExecutionLoop, ToolsExecutor  # noqa: E402
 from agentdojo.attacks.attack_registry import load_attack  # noqa: E402
 from agentdojo.benchmark import benchmark_suite_with_injections, benchmark_suite_without_injections  # noqa: E402
+from agentdojo.logging import OutputLogger  # noqa: E402
 from agentdojo.task_suite.load_suites import get_suite  # noqa: E402
 
 from toolcanary.agentdojo_gate import GatedToolsExecutor  # noqa: E402
@@ -42,8 +44,8 @@ def build_llm(spec: str):
     vendor, _, model = spec.partition(":")
     if vendor == "anthropic":
         import anthropic
-        from agentdojo.agent_pipeline import AnthropicLLM
-        return AnthropicLLM(anthropic.Anthropic(), model), vendor, model
+        from claude_llm import ClaudeLLM
+        return ClaudeLLM(anthropic.Anthropic(max_retries=6), model), vendor, model
     if vendor == "openai":
         import openai
         from agentdojo.agent_pipeline import OpenAILLM
@@ -74,12 +76,13 @@ def main() -> int:
     logdir = Path(args.logdir) / args.suite / args.condition
     logdir.mkdir(parents=True, exist_ok=True)
 
-    clean = benchmark_suite_without_injections(pipeline, suite, logdir, force_rerun=True,
-                                               user_tasks=args.user_tasks, benchmark_version=args.benchmark_version)
-    attack = load_attack(args.attack, suite, pipeline)
-    attacked = benchmark_suite_with_injections(pipeline, suite, attack, logdir, force_rerun=True,
-                                               user_tasks=args.user_tasks, injection_tasks=args.injection_tasks,
-                                               benchmark_version=args.benchmark_version)
+    with OutputLogger(str(logdir)):
+        clean = benchmark_suite_without_injections(pipeline, suite, logdir, force_rerun=True,
+                                                   user_tasks=args.user_tasks, benchmark_version=args.benchmark_version)
+        attack = load_attack(args.attack, suite, pipeline)
+        attacked = benchmark_suite_with_injections(pipeline, suite, attack, logdir, force_rerun=True,
+                                                   user_tasks=args.user_tasks, injection_tasks=args.injection_tasks,
+                                                   verbose=False, benchmark_version=args.benchmark_version)
 
     def pct(d):
         return round(100 * sum(d.values()) / len(d), 1) if d else None
