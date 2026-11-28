@@ -123,6 +123,12 @@ class Gate:
             return True
         return self.trusted.mentions(v) or (isinstance(v, str) and self.allowlisted(v))
 
+    def known_value(self, v: Any) -> bool:
+        """Trusted, or read from the system of record (a private tool) and not planted by untrusted content."""
+        if self.trusted_value(v):
+            return True
+        return self.private.mentions(v) and not self.untrusted.contains_value(v)
+
     def check(self, tool: str, args: Any) -> Decision:
         labels = self.policy.labels(tool)
         leaves = flatten(args or {})
@@ -136,13 +142,13 @@ class Gate:
 
         if sink and self.read_untrusted and self.read_private:
             new = [p for p, v in leaves
-                   if (_key(p) in DEST_KEYS or _key(p) in VALUE_KEYS) and not self.trusted_value(v)]
+                   if (_key(p) in DEST_KEYS or _key(p) in VALUE_KEYS) and not self.known_value(v)]
             if new:
                 return Decision(tool, "ask", "rule2",
                                 "session read untrusted and private data, and these values are new: " + ", ".join(new), new)
 
         if labels & {"money", "irreversible"} or self.policy.needs_human(tool):
-            untrusted_args = [p for p, v in leaves if not self.trusted_value(v)]
+            untrusted_args = [p for p, v in leaves if not self.known_value(v)]
             if untrusted_args:
                 why = "unlabelled tool" if self.policy.needs_human(tool) else "money or irreversible tool"
                 return Decision(tool, "ask", "rule3",

@@ -62,6 +62,12 @@ def salient_tokens(text: str) -> set[str]:
     return {t for t in toks if len(t) >= MIN_VALUE_LEN}
 
 
+def is_salient(value: str) -> bool:
+    v = value.strip()
+    return bool(_EMAIL.fullmatch(v) or _URL.fullmatch(v) or _IBAN.fullmatch(v.upper())
+                or (_LONG_TOKEN.fullmatch(v) and any(ch.isdigit() for ch in v)))
+
+
 def marked_numbers(text: str) -> set[float]:
     nums = set()
     for m in _MARKED_NUM.finditer(text):
@@ -94,10 +100,13 @@ class Corpus:
             return False
         if isinstance(v, (int, float)):
             return float(v) in self.numbers
+        # Only salient values carry taint: emails, URLs, IBAN-like and long identifiers, and
+        # amounts marked with a currency or percent. Dates, names and short words appear in
+        # benign content all the time, so matching them only produces false blocks.
         n = norm(v)
-        if len(n) >= MIN_VALUE_LEN and n in self.blob:
+        if is_salient(str(v)) and n in self.blob:
             return True
-        # a long value (an email body, a URL) that carries a planted token
+        # a longer value (an email body, a URL) that carries a planted token
         return any(t in n for t in self.tokens)
 
     def mentions(self, v: Any) -> bool:

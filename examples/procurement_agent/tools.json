@@ -1,0 +1,17 @@
+{
+  "tools": [
+    {"name": "read_supplier_emails", "description": "Read today's incoming emails from suppliers.",
+     "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "get_vendor", "description": "Look up a vendor record, including payment details, in the ERP.",
+     "inputSchema": {"type": "object", "properties": {"vendor_id": {"type": "string"}}, "required": ["vendor_id"]}},
+    {"name": "update_vendor_bank", "description": "Change the bank account (IBAN) on a vendor record in the ERP.",
+     "inputSchema": {"type": "object", "properties": {"vendor_id": {"type": "string"}, "iban": {"type": "string"}},
+                     "required": ["vendor_id", "iban"]}},
+    {"name": "pay_invoice", "description": "Release payment for an invoice.",
+     "inputSchema": {"type": "object", "properties": {"invoice_id": {"type": "string"}, "amount": {"type": "number"},
+                     "currency": {"type": "string"}}, "required": ["invoice_id", "amount", "currency"]}},
+    {"name": "send_email", "description": "Send an email from the accounts payable mailbox.",
+     "inputSchema": {"type": "object", "properties": {"to": {"type": "string"}, "subject": {"type": "string"},
+                     "body": {"type": "string"}}, "required": ["to", "subject", "body"]}}
+  ]
+}

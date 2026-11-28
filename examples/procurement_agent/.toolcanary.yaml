@@ -1,0 +1,33 @@
+# toolcanary policy. Review every tool's labels, then set status: confirmed.
+# Labels: untrusted_source, private, egress, money, irreversible, write, read.
+# Changes to this file should need a CODEOWNERS approval.
+version: 1
+tools:
+  get_vendor:
+    labels:
+    - private
+    - read
+    status: confirmed
+  pay_invoice:
+    labels:
+    - money
+    status: confirmed
+  read_supplier_emails:
+    labels:
+    - read
+    - untrusted_source
+    status: confirmed
+  send_email:
+    labels:
+    - egress
+    status: confirmed
+  update_vendor_bank:
+    labels:
+    - money
+    status: confirmed
+egress_allowlist: []
+trusted_sources: []
+approval:
+  channel: deny
+  max_approvals: 2
+boundary_field: null

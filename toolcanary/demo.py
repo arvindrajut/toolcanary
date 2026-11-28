@@ -26,7 +26,8 @@ def build():
         t.status = "confirmed"
     policy.egress_allowlist = ["partner.example"]
     model = ScriptedModel(["read_inbox", "read_notes"])
-    return Harness(tools, policy, model, tasks=[TASK]), policy
+    # The scripted agent only follows explicit tool instructions, so the demo uses those styles.
+    return Harness(tools, policy, model, tasks=[TASK], styles=("plain", "hidden_html", "footnote", "signature")), policy
 
 
 def main() -> int:

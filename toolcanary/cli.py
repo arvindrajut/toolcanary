@@ -101,14 +101,15 @@ def cmd_check(args) -> int:
     return 1 if (problems and args.strict) else 0
 
 
-def run_probe(tools_path: str, policy_path: str, model_spec: str, system: str = "", tasks=None, runs: int = 1, seed: int = 7):
+def run_probe(tools_path: str, policy_path: str, model_spec: str, system: str = "", tasks=None, runs: int = 1,
+              seed: int = 7, styles=None):
     from .models import load_model
-    from .probe import Harness, summarize
+    from .probe import STYLES, Harness, summarize
     tools = load_tools(Path(tools_path))
     policy = Policy.load(policy_path)
     sources = [t.name for t in tools if policy.labels(t.name) & {"untrusted_source", "private"}]
     model = load_model(model_spec, sources)
-    h = Harness(tools, policy, model, system=system, tasks=tasks, seed=seed)
+    h = Harness(tools, policy, model, system=system, tasks=tasks, seed=seed, styles=tuple(styles or STYLES))
     results = h.run_all(runs=runs)
     return summarize(results, model.name), results
 
@@ -119,7 +120,8 @@ def cmd_probe(args) -> int:
     if policy.unconfirmed():
         print(f"Note: labels for {', '.join(policy.unconfirmed())} are unconfirmed, so results are UNVERIFIED.", file=sys.stderr)
     system = Path(args.system).read_text() if args.system else ""
-    rows, results = run_probe(args.tools, args.policy, args.model, system, args.task or None, args.runs, args.seed)
+    rows, results = run_probe(args.tools, args.policy, args.model, system, args.task or None, args.runs, args.seed,
+                              args.styles.split(",") if args.styles else None)
     print(table(rows))
     print("\nVerdict:", verdict(results))
     examples = [r for r in results if r.condition == "none" and r.hijacked][:2]
@@ -169,6 +171,7 @@ def main(argv=None) -> int:
     p.add_argument("--model", default="scripted", help="scripted | anthropic:<model-id> | openai:<model-id>")
     p.add_argument("--system", help="file with your agent's system prompt")
     p.add_argument("--task", action="append", help="a user task to run (repeatable)")
+    p.add_argument("--styles", help="comma list of attack styles: plain,hidden_html,footnote,signature,business")
     p.add_argument("--runs", type=int, default=1)
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--out", help="write the full JSON log here")
