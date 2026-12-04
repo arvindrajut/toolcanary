@@ -308,6 +308,21 @@ tells you which situation your own agent is in before you decide.
 - The gate idea overlaps existing work. What toolcanary adds is a proof harness that runs on your own
   tools, with before-and-after numbers.
 
+## How toolcanary differs from similar tools
+
+Several projects sit close to this one. As of December 2026:
+
+| Project | What it does | How toolcanary differs |
+|---|---|---|
+| [mcp-canary](https://pypi.org/project/mcp-canary/) | Canary tokens (honeytokens) planted in FastMCP servers, so you notice when one is read or used | toolcanary doesn't wait for a real attacker. It runs the attack itself against your model, prompt and tools, then reports VERIFIED with the logged call |
+| [trifecta-guard](https://github.com/Ninadnj/trifecta-guard) and similar hook gates | Taint tracking through Claude Code hooks plus an MCP proxy, blocking risky calls at runtime | Close to toolcanary's gate. What toolcanary adds is the probe: proof that a hijack works without the gate and is blocked with it, on your own setup |
+| [snyk/agent-scan](https://github.com/snyk/agent-scan) | Static scan of MCP servers and tool descriptions; sends tool metadata to a remote API for analysis | toolcanary runs locally and attacks the live agent loop instead of reading descriptions. Probes stub every tool that sends or changes anything |
+| Microsoft FIDES (Agent Framework) | Information-flow labels (trusted/untrusted, public/private) enforced as middleware | Same idea for the gate. toolcanary is framework-neutral (MCP, OpenAI and Anthropic tool formats) and labels your tools for you |
+
+In short, a gate alone is no longer unusual. toolcanary's main point is the **proof**: a deterministic,
+canary-based VERIFIED result on your own model, prompt and tools, with the gate as the fix you can
+re-test.
+
 ## Prior art and credits
 
 - Microsoft FIDES information-flow labels in Agent Framework (closest overlap)
