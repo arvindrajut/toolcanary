@@ -4,4 +4,4 @@ from .policy import Policy
 from .tools import ToolSpec, load_tools
 
 __all__ = ["Blocked", "Decision", "Gate", "gate", "Policy", "ToolSpec", "load_tools"]
-__version__ = "0.1.4"
+__version__ = "0.2.0"
