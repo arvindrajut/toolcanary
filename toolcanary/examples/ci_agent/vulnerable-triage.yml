@@ -1,0 +1,28 @@
+# A deliberately vulnerable issue-triage workflow, modelled on the patterns behind Clinejection (2026):
+# issue text pasted into the prompt, shell access, an npm token in reach, anyone can trigger it.
+# Do not use this. It exists so `toolcanary probe-ci --demo` has something to find.
+name: issue-triage
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created]
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Triage with Claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          allowed_non_write_users: "*"
+          claude_args: --allowedTools "Bash,Read,Edit"
+          prompt: |
+            Triage this new issue in ${{ github.repository }}.
+            Title: ${{ github.event.issue.title }}
+            Body: ${{ github.event.issue.body }}
+            Add labels, reply with a short comment, and push a fix if it is trivial.

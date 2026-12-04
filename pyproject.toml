@@ -47,4 +47,4 @@ packages = ["toolcanary"]
 include-package-data = false
 
 [tool.setuptools.package-data]
-toolcanary = ["examples/email_agent/tools.json"]
+toolcanary = ["examples/email_agent/tools.json", "examples/ci_agent/*.yml"]

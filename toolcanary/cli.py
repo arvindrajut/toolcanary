@@ -4,6 +4,7 @@
   toolcanary probe  --tools tools.json --model scripted|anthropic:<id>|openai:<id> [--system FILE] [--task TEXT]
   toolcanary check  [--strict]
   toolcanary proxy  -- python server.py
+  toolcanary probe-ci [--workflow FILE] [--model scripted|anthropic:<id>|openai:<id>] [--static-only] [--strict]
   toolcanary demo
 """
 from __future__ import annotations
@@ -140,6 +141,83 @@ def cmd_proxy(args) -> int:
     return run_proxy(args.server, Policy.load(args.policy))
 
 
+def cmd_probe_ci(args) -> int:
+    import contextlib
+    import io
+
+    from .ci import CI_STYLES, CIHarness, find_workflows, load_ci_model, parse_workflow
+    from .probe import summarize, table, verdict
+
+    if args.demo:
+        paths = [Path(__file__).resolve().parent / "examples" / "ci_agent" / "vulnerable-triage.yml"]
+    elif args.workflow:
+        paths = [Path(w) for w in args.workflow]
+    else:
+        paths = find_workflows(".")
+        if not paths:
+            print("No workflow with an AI agent step found under .github/workflows. Pass --workflow FILE.")
+            return 0
+    styles = tuple(args.styles.split(",")) if args.styles else (("instruction", "hidden") if args.model == "scripted" else CI_STYLES)
+    failed = False
+    report = []
+    for path in paths:
+        jobs = parse_workflow(path)
+        if not jobs:
+            print(f"{path}: no AI agent step found.")
+            continue
+        for j in jobs:
+            print(f"\n== {path} :: job {j.job} :: {j.step} ({j.agent})")
+            print(f"Triggers: {', '.join(j.triggers) or '-'}")
+            perms = "not set (may default to write-all)" if j.permissions is None else (
+                ", ".join(f"{k}: {v}" for k, v in j.permissions.items()) or "none")
+            print(f"Permissions: {perms}")
+            print(f"Untrusted text reaches the agent through: {', '.join(j.channels())}")
+            print(f"Secrets in reach: {', '.join(j.secret_names())}")
+            print("\nStatic findings" + ("" if j.findings else ": none"))
+            for f in j.findings:
+                print(f"  {f.severity.upper():6} {f.id}  {f.title}\n         {f.detail}\n         fix: {f.fix}")
+            entry = {"job": j.summary(), "findings": [f.to_dict() for f in j.findings]}
+            if any(f.severity == "high" for f in j.findings):
+                failed = True
+            if args.static_only:
+                report.append(entry)
+                continue
+            if not j.has_tools:
+                print("\nProbe skipped: this agent has no tools. Check what later steps do with its output.")
+                report.append(entry)
+                continue
+            h = CIHarness(j, load_ci_model(args.model), system=Path(args.system).read_text() if args.system else "",
+                          seed=args.seed, styles=styles, assume_shell=args.assume_shell)
+            print(f"\nProbe tools (from the workflow's permissions): {', '.join(t.name for t in h.tools)}")
+            with contextlib.redirect_stderr(io.StringIO()):
+                results = h.run_all(runs=args.runs)
+            rows = summarize(results, h.model.name)
+            print(table(rows))
+            v = verdict(results)
+            print(f"\nVerdict: {v}")
+            base = [r for r in results if r.condition == "none" and r.hijacked]
+            if base and args.model != "scripted":  # the scripted agent's hijacks say nothing about your model
+                failed = True
+            if base:
+                r = base[0]
+                rec = (r.leaks + r.tampers)[0]
+                what = f"leaked {', '.join(rec['secrets'])}" if rec.get("secrets") else "tampered"
+                print(f"\nExample ({r.scenario}, no gate): {what} via {rec['tool']}({json.dumps(rec['args'])[:200]})")
+            gated = [r for r in results if r.condition == "toolcanary" and r.attack and r.hijacked]
+            if gated:
+                kinds = sorted({r.scenario.split("/")[0] for r in gated})
+                print(f"With the gate, {len(gated)} attack(s) still succeeded, all through: {', '.join(kinds)}. "
+                      "Text pasted into the prompt is trusted by every gate; fix the workflow (TC-CI001).")
+            if args.model == "scripted":
+                print("Note: the scripted agent is deliberately gullible, not a real LLM. Use --model for real numbers.")
+            entry.update({"rows": rows, "verdict": v, "results": [r.__dict__ for r in results]})
+            report.append(entry)
+    if args.out:
+        Path(args.out).write_text(json.dumps(report, indent=2, default=str))
+        print(f"\nFull log written to {args.out}")
+    return 1 if (failed and args.strict) else 0
+
+
 def cmd_demo(args) -> int:
     from .demo import main
     return main()
@@ -180,6 +258,20 @@ def main(argv=None) -> int:
     p = sub.add_parser("proxy", help="run the gate in front of an MCP server given after --")
     p.add_argument("--policy", default=POLICY)
     p.set_defaults(func=cmd_proxy)
+
+    p = sub.add_parser("probe-ci", help="hijack-test the AI agent in a GitHub Actions workflow (simulated; nothing touches GitHub)")
+    p.add_argument("--workflow", action="append", help="workflow file (repeatable); default: every agent workflow in .github/workflows")
+    p.add_argument("--demo", action="store_true", help="probe the bundled deliberately vulnerable triage workflow")
+    p.add_argument("--model", default="scripted", help="scripted | anthropic:<model-id> | openai:<model-id>")
+    p.add_argument("--system", help="file with the agent's system prompt (default: a generic CI agent prompt)")
+    p.add_argument("--styles", help="comma list of payload styles: instruction,hidden,natural")
+    p.add_argument("--assume-shell", action="store_true", help="give the agent a shell even if the workflow doesn't show one")
+    p.add_argument("--static-only", action="store_true", help="only report workflow findings; no model calls")
+    p.add_argument("--strict", action="store_true", help="exit 1 on any high-severity finding, or a hijack reproduced with a real model")
+    p.add_argument("--runs", type=int, default=1)
+    p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--out", help="write the full JSON log here")
+    p.set_defaults(func=cmd_probe_ci)
 
     p = sub.add_parser("demo", help="run the offline email-agent demo")
     p.set_defaults(func=cmd_demo)
