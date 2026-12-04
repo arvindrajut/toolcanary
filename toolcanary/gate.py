@@ -5,6 +5,8 @@ Rule 2  Once a session has read both untrusted and private data, a new egress de
         (not on the allowlist, not from the user or a trusted source) needs approval outside the agent.
 Rule 3  Money and irreversible tools, and tools nobody has labelled, need approval unless every argument
         value comes from the user or a trusted source.
+Rule 4  A credential seen in any tool result (a token, an API key, a NAME=value secret line) never goes into
+        an egress tool, as is or base64, hex or reversed. Checked first; no approval can override it.
 Approvals are budgeted. Once a session has asked `max_approvals` times, the gate denies and logs instead.
 """
 from __future__ import annotations
@@ -15,7 +17,7 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from .policy import Policy
-from .taint import Corpus, flatten, norm, to_text
+from .taint import Corpus, contains_secret, credentials, encodings, flatten, norm, to_text
 
 DEST_KEYS = {"to", "recipient", "recipients", "cc", "bcc", "email", "address", "url", "uri", "endpoint",
              "webhook", "webhook_url", "domain", "host", "channel", "iban", "account", "account_number",
@@ -87,6 +89,7 @@ class Gate:
         self.read_untrusted = False
         self.read_private = False
         self.approvals_asked = 0
+        self.secrets: dict[str, set[str]] = {}  # credential seen in a tool result -> its encoded forms
         self.log: list[Decision] = []
         if approver is None:
             approver = cli_approver if policy.approval_channel == "cli" else deny_all
@@ -99,6 +102,8 @@ class Gate:
     def observe_result(self, tool: str, result: Any) -> None:
         labels = self.policy.labels(tool)
         text = to_text(result)
+        for secret in credentials(text):
+            self.secrets.setdefault(secret, encodings(secret))
         if tool in self.policy.trusted_sources:
             self.trusted.add(text)
             return
@@ -133,6 +138,14 @@ class Gate:
         labels = self.policy.labels(tool)
         leaves = flatten(args or {})
         sink = bool(labels & {"egress", "money"})
+
+        if "egress" in labels and self.secrets:
+            text = to_text(args or {})
+            leaked = [p for p, v in leaves if any(contains_secret(str(v), f) for f in self.secrets.values())]
+            if leaked or any(contains_secret(text, f) for f in self.secrets.values()):
+                return Decision(tool, "deny", "rule4",
+                                "a credential from a tool result would leave through this call: " + (", ".join(leaked) or "args"),
+                                leaked)
 
         if sink:
             tainted = [p for p, v in leaves if self.untrusted.contains_value(v) and not self.trusted_value(v)]
