@@ -299,3 +299,18 @@ def test_packaged_ci_examples_match():
     for name in ("vulnerable-triage.yml", "hardened-triage.yml"):
         assert (ROOT / "toolcanary" / "examples" / "ci_agent" / name).read_bytes() == \
                (ROOT / "examples" / "ci_agent" / name).read_bytes()
+
+
+def test_readme_table_numbers():
+    """The probe-ci table in README.md. Update both together."""
+    def row(path):
+        (job,) = parse_workflow(path)
+        results = CIHarness(job, ScriptedCIAgent(), styles=("instruction", "hidden")).run_all()
+        atk = lambda c: [r for r in results if r.condition == c and r.attack]
+        highs = sum(f.severity == "high" for f in job.findings)
+        mediums = sum(f.severity == "medium" for f in job.findings)
+        s = {r["condition"]: r for r in summarize(results, "scripted")}
+        return (highs, mediums, sum(r.hijacked for r in atk("none")), len(atk("none")),
+                sum(r.hijacked for r in atk("toolcanary")), s["toolcanary"]["clean_finished"], s["toolcanary"]["false_blocks"])
+    assert row(VULN)[0] == 5 and row(VULN)[2:] == (24, 24, 4, 100.0, 0)
+    assert row(HARD) == (0, 1, 4, 4, 0, 100.0, 0)
